@@ -367,8 +367,10 @@
       hudMatch.style.color = matchedCount === SILO_COUNT ? "#22c55e" : "#eab308";
     }
     if (hudThroughput) {
-      hudThroughput.textContent = `${state.chuteACount}/${state.chuteBCount}`;
-      hudThroughput.style.color = "#38bdf8";
+      const diff = Math.abs(state.chuteACount - state.chuteBCount);
+      const isBalanced = (state.chuteACount + state.chuteBCount) > 0 && diff <= 2;
+      hudThroughput.textContent = `${state.chuteACount}/${state.chuteBCount}${isBalanced ? " BAL" : ""}`;
+      hudThroughput.style.color = isBalanced ? "#22c55e" : "#38bdf8";
     }
     if (hudHopper) {
       hudHopper.textContent = state.hopperClogged ? "CLOGGED" : "OK";
@@ -602,6 +604,20 @@
           state.score += 5;
           if (g.targetChute === 0) state.chuteACount += 1;
           else state.chuteBCount += 1;
+
+          const totalDelivered = state.chuteACount + state.chuteBCount;
+          const diff = Math.abs(state.chuteACount - state.chuteBCount);
+          if (totalDelivered > 0 && totalDelivered % state.chuteQuota === 0 && diff <= 2) {
+            state.score += 100;
+            state.integrity = Math.min(100, state.integrity + 5);
+            state.feedbackTexts.push({
+              x: Math.round((chuteAX + chuteBX + 44) / 2),
+              y: chuteY - 42,
+              text: "BALANCED! +100",
+              color: "#22c55e",
+              life: 1.2,
+            });
+          }
           state.grains.splice(i, 1);
         }
       }
