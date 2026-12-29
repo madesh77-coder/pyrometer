@@ -28,6 +28,7 @@
   const btnResume = document.getElementById("btn-resume");
   const btnRestart = document.getElementById("btn-restart");
   const btnRetry = document.getElementById("btn-retry");
+  const siloButtons = Array.from(document.querySelectorAll(".btn-silo"));
   const overlayMenu = document.getElementById("overlay-menu");
   const overlayPause = document.getElementById("overlay-pause");
   const overlayGameover = document.getElementById("overlay-gameover");
@@ -49,6 +50,7 @@
     pointerX: -1,
     pointerY: -1,
     hoveredSilo: -1,
+    selectedSilo: 0,
     silos: [],
     particles: [],
   };
@@ -167,6 +169,15 @@
     hudIntegrity.style.color =
       state.integrity > 50 ? "#22c55e" : state.integrity > 25 ? "#eab308" : "#ef4444";
     hudCoolant.style.color = state.coolant > 20 ? "#38bdf8" : "#ef4444";
+
+    siloButtons.forEach((btn, i) => {
+      const silo = state.silos[i];
+      if (!silo) return;
+      btn.classList.toggle("selected", i === state.selectedSilo);
+      btn.classList.toggle("warning", silo.temp >= WARNING_TEMP && silo.temp < CRITICAL_TEMP);
+      btn.classList.toggle("critical", silo.temp >= CRITICAL_TEMP);
+      btn.disabled = state.mode !== GAME_STATES.PLAYING || state.coolant < 14;
+    });
   }
 
   function update(dt) {
@@ -389,12 +400,15 @@
       ctx.stroke();
     }
 
-    // Hover / Alert border
-    ctx.lineWidth = isHovered ? 3 : 2;
+    // Hover / Selected / Alert border
+    const isSelected = state.selectedSilo === index;
+    ctx.lineWidth = isHovered || isSelected ? 3 : 2;
     if (temp >= CRITICAL_TEMP && Math.sin(alertFlash) > 0) {
       ctx.strokeStyle = "#ef4444";
+    } else if (isHovered || isSelected) {
+      ctx.strokeStyle = "#eab308";
     } else {
-      ctx.strokeStyle = isHovered ? "#eab308" : "#4b5563";
+      ctx.strokeStyle = "#4b5563";
     }
     ctx.strokeRect(x, y, w, h);
 
@@ -466,14 +480,16 @@
     );
   }
 
-  canvas.addEventListener("mousemove", (e) => {
+  canvas.addEventListener("pointermove", (e) => {
     const pos = getCanvasCoords(e.clientX, e.clientY);
     state.pointerX = pos.x;
     state.pointerY = pos.y;
-    state.hoveredSilo = findSiloAt(pos.x, pos.y);
+    const idx = findSiloAt(pos.x, pos.y);
+    state.hoveredSilo = idx;
+    if (idx !== -1) state.selectedSilo = idx;
   });
 
-  canvas.addEventListener("mouseleave", () => {
+  canvas.addEventListener("pointerleave", () => {
     state.hoveredSilo = -1;
   });
 
@@ -481,21 +497,43 @@
     const pos = getCanvasCoords(e.clientX, e.clientY);
     const idx = findSiloAt(pos.x, pos.y);
     if (idx !== -1) {
+      state.selectedSilo = idx;
       ventSilo(idx);
     }
   });
 
   window.addEventListener("keydown", (e) => {
+    const key = e.key.toLowerCase();
     if (e.key >= "1" && e.key <= String(SILO_COUNT)) {
-      ventSilo(Number(e.key) - 1);
-    } else if (e.key.toLowerCase() === "p") {
+      const idx = Number(e.key) - 1;
+      state.selectedSilo = idx;
+      ventSilo(idx);
+    } else if (e.key === "ArrowLeft" || key === "a") {
+      state.selectedSilo = (state.selectedSilo + SILO_COUNT - 1) % SILO_COUNT;
+      updateHUD();
+    } else if (e.key === "ArrowRight" || key === "d") {
+      state.selectedSilo = (state.selectedSilo + 1) % SILO_COUNT;
+      updateHUD();
+    } else if (e.key === " " || e.key === "Enter") {
+      if (state.mode === GAME_STATES.PLAYING) {
+        e.preventDefault();
+        ventSilo(state.selectedSilo);
+      }
+    } else if (key === "p") {
       togglePause();
-    } else if (e.key.toLowerCase() === "r") {
+    } else if (key === "r") {
       startNewShift();
     }
   });
 
   // Button Bindings
+  siloButtons.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const idx = Number(btn.dataset.silo);
+      state.selectedSilo = idx;
+      ventSilo(idx);
+    });
+  });
   btnStart.addEventListener("click", startNewShift);
   btnRestart.addEventListener("click", startNewShift);
   btnRetry.addEventListener("click", startNewShift);

@@ -119,7 +119,42 @@ body {
 /* Buttons */
 .header-actions {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 0.5rem;
+}
+
+.silo-panel {
+  display: flex;
+  gap: 0.3rem;
+  background: #101418;
+  border: 1px solid var(--panel-border);
+  border-radius: 4px;
+  padding: 0.2rem;
+}
+
+.btn-silo {
+  background: #232a32;
+  color: var(--text-primary);
+  border: 1px solid var(--panel-border);
+  padding: 0.35rem 0.55rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+}
+
+.btn-silo.selected {
+  border-color: var(--hazard-yellow);
+  box-shadow: 0 0 0 1px var(--hazard-yellow);
+}
+
+.btn-silo.warning {
+  color: var(--hazard-orange);
+}
+
+.btn-silo.critical {
+  background: rgba(239, 68, 68, 0.22);
+  color: var(--danger-red);
+  border-color: var(--danger-red);
 }
 
 .btn {
