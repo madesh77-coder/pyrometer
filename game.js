@@ -85,6 +85,7 @@
     trainingPatternDone: false,
     trainingTempDone: false,
     trainingDeliveryDone: false,
+    level2TimeLeft: 90,
     level1Completed: false,
     level2Unlocked: false,
     hopperClogged: false,
@@ -225,6 +226,7 @@
     state.trainingPatternDone = false;
     state.trainingTempDone = false;
     state.trainingDeliveryDone = false;
+    state.level2TimeLeft = 90;
     state.hopperClogged = false;
     state.hopperCooldown = 10;
     state.hopperX = Math.max(24, Math.round(state.width * 0.08));
@@ -447,6 +449,33 @@
           winSummary.textContent = `Level 1 Cleared! Score: ${Math.floor(state.score)}`;
         }
         setMode(GAME_STATES.WIN);
+        updateHUD();
+        return;
+      }
+    } else if (state.wave === 2) {
+      state.level2TimeLeft = Math.max(0, state.level2TimeLeft - dt);
+      if (
+        state.kilnTemp < WARNING_TEMP &&
+        state.kilnZ2Temp < WARNING_TEMP &&
+        state.silos.every((s) => s.temp < WARNING_TEMP)
+      ) {
+        state.trainingTempDone = true;
+      }
+      if (state.chuteACount + state.chuteBCount >= 20) {
+        state.trainingDeliveryDone = true;
+      }
+      if (state.trainingPatternDone && state.trainingTempDone && state.trainingDeliveryDone) {
+        state.score += 500 + Math.round(state.level2TimeLeft * 5);
+        if (winSummary) {
+          winSummary.textContent = `Level 2 Cleared with ${Math.ceil(state.level2TimeLeft)}s left! Score: ${Math.floor(state.score)}`;
+        }
+        setMode(GAME_STATES.WIN);
+        updateHUD();
+        return;
+      }
+      if (state.level2TimeLeft <= 0) {
+        gameoverSummary.textContent = `TIME EXPIRED • Level 2 • Final Score: ${Math.floor(state.score)}`;
+        setMode(GAME_STATES.GAME_OVER);
         updateHUD();
         return;
       }
@@ -1026,27 +1055,40 @@
     }
     ctx.globalAlpha = 1;
 
-    // Beginner-Friendly Training Room Checklist (Level 1)
-    if (state.wave === 1 && state.mode === GAME_STATES.PLAYING) {
-      const boxW = Math.min(270, state.width - 24);
+    // Beginner-Friendly Training Room Checklist (Level 1) & Level 2 Timed Objectives
+    if ((state.wave === 1 || state.wave === 2) && state.mode === GAME_STATES.PLAYING) {
+      const boxW = Math.min(285, state.width - 24);
       const boxX = 12;
       const boxY = 12;
       ctx.fillStyle = "rgba(16, 20, 24, 0.86)";
       ctx.fillRect(boxX, boxY, boxW, 74);
-      ctx.strokeStyle = "#eab308";
+      ctx.strokeStyle = state.wave === 2 && state.level2TimeLeft <= 15 ? "#ef4444" : "#eab308";
       ctx.lineWidth = 1.5;
       ctx.strokeRect(boxX, boxY, boxW, 74);
 
       ctx.textAlign = "left";
       ctx.font = "bold 11px Consolas, monospace";
-      ctx.fillStyle = "#eab308";
-      ctx.fillText("TRAINING ROOM — OBJECTIVES", boxX + 8, boxY + 15);
+      ctx.fillStyle = state.wave === 2 && state.level2TimeLeft <= 15 ? "#ef4444" : "#eab308";
+      ctx.fillText(
+        state.wave === 1
+          ? "TRAINING ROOM — OBJECTIVES"
+          : `LEVEL 2 — TIME LEFT: ${Math.ceil(state.level2TimeLeft)}s`,
+        boxX + 8,
+        boxY + 15
+      );
 
-      const objs = [
-        { done: state.trainingPatternDone, label: "1. Match Target Color Pattern" },
-        { done: state.trainingTempDone, label: "2. Keep Kiln & Silos Safe (<65°C)" },
-        { done: state.trainingDeliveryDone, label: "3. Deliver 10 Grains to Chutes" },
-      ];
+      const objs =
+        state.wave === 1
+          ? [
+              { done: state.trainingPatternDone, label: "1. Match Target Color Pattern" },
+              { done: state.trainingTempDone, label: "2. Keep Kiln & Silos Safe (<65°C)" },
+              { done: state.trainingDeliveryDone, label: "3. Deliver 10 Grains to Chutes" },
+            ]
+          : [
+              { done: state.trainingPatternDone, label: "1. Match Dual-Zone Color Pattern" },
+              { done: state.trainingTempDone, label: "2. Keep Z1, Z2 & Silos Safe (<65°C)" },
+              { done: state.trainingDeliveryDone, label: "3. Deliver 20 Grains Before Time" },
+            ];
       ctx.font = "11px Consolas, monospace";
       objs.forEach((o, i) => {
         ctx.fillStyle = o.done ? "#22c55e" : "#e6edf3";
