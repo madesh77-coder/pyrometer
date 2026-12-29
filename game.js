@@ -83,6 +83,8 @@
     level2Unlocked: false,
     hopperClogged: false,
     hopperCooldown: 10,
+    hopperX: 0,
+    hopperDir: 1,
     pointerX: -1,
     pointerY: -1,
     hoveredSilo: -1,
@@ -216,6 +218,8 @@
     state.trainingDeliveryDone = false;
     state.hopperClogged = false;
     state.hopperCooldown = 10;
+    state.hopperX = Math.max(24, Math.round(state.width * 0.08));
+    state.hopperDir = 1;
     state.particles = [];
     state.grains = [];
     state.feedbackTexts = [];
@@ -476,7 +480,20 @@
     const chuteBX = Math.min(state.width - 60, Math.round(state.width * 0.92));
     const chuteY = floorY - 88;
 
-    // Auger hopper blockage event
+    // Auger hopper blockage event & Level 2+ moving hopper
+    if (state.wave >= 2) {
+      state.hopperX += state.hopperDir * 55 * dt;
+      if (state.hopperX <= beltStartX) {
+        state.hopperX = beltStartX;
+        state.hopperDir = 1;
+      } else if (state.hopperX >= beltEndX - 30) {
+        state.hopperX = beltEndX - 30;
+        state.hopperDir = -1;
+      }
+    } else {
+      state.hopperX = beltStartX;
+    }
+
     if (!state.hopperClogged) {
       state.hopperCooldown -= dt;
       if (state.hopperCooldown <= 0) {
@@ -502,7 +519,9 @@
       const targetX = g.targetChute === 0 ? chuteAX + 22 : chuteBX + 22;
 
       if (g.onBelt) {
-        if (!state.hopperClogged) {
+        const hitsHopper =
+          state.hopperClogged && Math.abs(g.x - state.hopperX) < 12;
+        if (!hitsHopper) {
           g.x += g.vx * dt;
         }
         g.y = beltY - 4;
@@ -633,14 +652,23 @@
       drawPxRect(rx - 3, beltY + 8, 6, 6, "#94a3b8");
     }
 
-    // Auger Hopper at conveyor intake
-    drawPxRect(beltStartX - 10, beltY - 14, 20, 18, state.hopperClogged ? "#ef4444" : "#475569");
-    drawPxRect(beltStartX - 6, beltY - 10, 12, 10, state.hopperClogged ? "#fbbf24" : "#1e293b");
+    // Auger Hopper (moves along belt in Level 2+)
+    const hx = state.hopperX || beltStartX;
+    drawPxRect(hx - 10, beltY - 14, 20, 18, state.hopperClogged ? "#ef4444" : "#475569");
+    drawPxRect(hx - 6, beltY - 10, 12, 10, state.hopperClogged ? "#fbbf24" : "#1e293b");
+    if (state.wave >= 2) {
+      drawPxRect(hx - 8, beltY + 4, 4, 4, "#94a3b8");
+      drawPxRect(hx + 4, beltY + 4, 4, 4, "#94a3b8");
+    }
     if (state.hopperClogged && Math.sin(animTime * 10) > -0.2) {
       ctx.fillStyle = "#ef4444";
       ctx.font = "bold 10px Consolas, monospace";
-      ctx.textAlign = "left";
-      ctx.fillText("! AUGER CLOGGED !", beltStartX - 8, beltY - 20);
+      ctx.textAlign = "center";
+      ctx.fillText(
+        state.wave >= 2 ? "! MOVING AUGER CLOGGED !" : "! AUGER CLOGGED !",
+        hx,
+        beltY - 20
+      );
     }
 
     // Pixel-art Kiln (left side)
@@ -973,6 +1001,15 @@
 
   canvas.addEventListener("pointerdown", (e) => {
     const pos = getCanvasCoords(e.clientX, e.clientY);
+    const beltY = Math.max(24, Math.round(state.height * 0.1)) + 24;
+    if (
+      state.hopperClogged &&
+      Math.abs(pos.x - state.hopperX) <= 18 &&
+      Math.abs(pos.y - (beltY - 5)) <= 18
+    ) {
+      clearHopper();
+      return;
+    }
     const idx = findSiloAt(pos.x, pos.y);
     if (idx !== -1) {
       state.selectedSilo = idx;
