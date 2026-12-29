@@ -130,7 +130,18 @@ body {
   width: 14px;
   height: 14px;
   border-radius: 2px;
-  border: 1px solid rgba(255, 255, 255, 0.35);
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.pattern-dot.matched {
+  border-color: var(--safe-green);
+  box-shadow: 0 0 6px var(--safe-green);
+  transform: scale(1.12);
+}
+
+.pattern-dot.mismatched {
+  border-color: var(--danger-red);
 }
 
 /* Buttons */
