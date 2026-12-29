@@ -23,6 +23,7 @@
   // HUD & Overlay Elements
   const hudScore = document.getElementById("hud-score");
   const hudWave = document.getElementById("hud-wave");
+  const hudTime = document.getElementById("hud-time");
   const hudKiln = document.getElementById("hud-kiln");
   const hudMatch = document.getElementById("hud-match");
   const hudThroughput = document.getElementById("hud-throughput");
@@ -33,6 +34,7 @@
   const btnStart = document.getElementById("btn-start");
   const btnPause = document.getElementById("btn-pause");
   const btnResume = document.getElementById("btn-resume");
+  const btnMenu = document.getElementById("btn-menu");
   const btnRestart = document.getElementById("btn-restart");
   const btnRetry = document.getElementById("btn-retry");
   const btnKilnDown = document.getElementById("btn-kiln-down");
@@ -430,6 +432,15 @@
   function updateHUD() {
     hudScore.textContent = String(Math.floor(state.score)).padStart(4, "0");
     hudWave.textContent = String(state.wave).padStart(2, "0");
+    if (hudTime) {
+      if (state.wave === 2) {
+        hudTime.textContent = `${Math.ceil(state.level2TimeLeft)}s`;
+        hudTime.style.color = state.level2TimeLeft <= 15 ? "#ef4444" : "#eab308";
+      } else {
+        hudTime.textContent = "--";
+        hudTime.style.color = "#8b98a5";
+      }
+    }
     if (hudKiln) {
       hudKiln.textContent = `${Math.round(state.kilnTemp)}°C`;
       hudKiln.style.color = getTempColor(state.kilnTemp);
@@ -1289,6 +1300,12 @@
       playTone(580, 0.08, "triangle", 0.05);
     });
   if (btnSound) btnSound.addEventListener("click", toggleSound);
+  if (btnMenu) {
+    btnMenu.addEventListener("click", () => {
+      updateLevelSelectUI();
+      setMode(GAME_STATES.MENU);
+    });
+  }
   if (btnLevel1) btnLevel1.addEventListener("click", () => startLevel(1));
   if (btnLevel2) btnLevel2.addEventListener("click", () => {
     if (state.level2Unlocked) startLevel(2);

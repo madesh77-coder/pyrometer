@@ -27,6 +27,10 @@
           <span id="hud-wave" class="hud-value">01</span>
         </div>
         <div class="hud-gauge">
+          <span class="hud-label">TIME</span>
+          <span id="hud-time" class="hud-value">--</span>
+        </div>
+        <div class="hud-gauge">
           <span class="hud-label">KILN</span>
           <span id="hud-kiln" class="hud-value">50°C</span>
         </div>
@@ -107,8 +111,9 @@
             <div class="hazard-strip"></div>
             <h2>SELECT SHIFT LEVEL</h2>
             <p>
-              Monitor silo pyrometers, match filament patterns, regulate kiln heat,
-              and balance grain delivery.
+              <strong>HOW TO PLAY:</strong> Click silos (or press <strong>1–4</strong>) to vent &amp; match filament colors.
+              Use <strong>Z1-/+</strong> (<code>-</code>/<code>+</code>) and <strong>Z2-/+</strong> (<code>[</code>/<code>]</code>) to keep kiln cores safe.
+              Balance chutes with <strong>Q/E</strong> and clear clogs with <strong>H</strong>.
             </p>
             <div class="level-grid">
               <button id="btn-level-1" class="level-card" type="button">
@@ -136,7 +141,10 @@
           <div class="overlay-card">
             <h2>SHIFT PAUSED</h2>
             <p>All augers and intake conveyors are on standby.</p>
-            <button id="btn-resume" class="btn btn-primary btn-lg" type="button">RESUME</button>
+            <div style="display:flex; gap:0.5rem; justify-content:center; flex-wrap:wrap;">
+              <button id="btn-resume" class="btn btn-primary btn-lg" type="button">RESUME</button>
+              <button id="btn-menu" class="btn btn-secondary btn-lg" type="button">MAIN MENU</button>
+            </div>
           </div>
         </div>
 
