@@ -657,9 +657,18 @@
       const sx = kilnX + 12 + Math.sin(animTime * 2 + s) * 4;
       drawPxRect(sx, sy, 10, 8, "rgba(148, 163, 184, 0.35)");
     }
-    // Kiln brick body
+    // Kiln brick body (Dual-Zone in Level 2+)
     drawPxRect(kilnX, kilnY, kilnW, kilnH, "#7c2d12");
     drawPxRect(kilnX + 4, kilnY + 4, kilnW - 8, kilnH - 8, "#9a3412");
+    if (state.wave >= 2) {
+      // Secondary Pre-Heat Kiln Zone
+      drawPxRect(kilnX + kilnW + 4, kilnY + 18, Math.round(kilnW * 0.65), kilnH - 18, "#7c2d12");
+      drawPxRect(kilnX + kilnW + 8, kilnY + 24, Math.round(kilnW * 0.65) - 8, 18, "#f97316");
+      ctx.fillStyle = "#eab308";
+      ctx.font = "bold 8px Consolas, monospace";
+      ctx.textAlign = "center";
+      ctx.fillText("Z2", kilnX + kilnW + 4 + Math.round(kilnW * 0.32), kilnY + 14);
+    }
     // Firebox glow
     const flicker = Math.sin(animTime * 14) > 0 ? "#fbbf24" : "#f97316";
     drawPxRect(kilnX + 10, floorY - 30, kilnW - 20, 22, "#1c1917");
@@ -723,6 +732,20 @@
       ctx.textAlign = "center";
       ctx.fillText(`${c.label}:${c.share}%`, c.x + 22, chuteY - 26);
     });
+
+    // Additional Level 2+ Machinery: Bucket Elevator Leg & Cyclone Dust Collector
+    if (state.wave >= 2) {
+      const legX = Math.max(kilnX + kilnW + 52, Math.round(w * 0.14));
+      drawPxRect(legX, pipeY + 12, 16, floorY - (pipeY + 12), "#334155");
+      const bucketOffset = Math.floor(animTime * 28) % 18;
+      for (let by = pipeY + 16 + bucketOffset; by < floorY - 8; by += 18) {
+        drawPxRect(legX + 3, by, 10, 6, "#eab308");
+      }
+      // Cyclone Dust Collector
+      const cycX = legX + 24;
+      drawPxRect(cycX, pipeY + 20, 22, 24, "#475569");
+      drawPxRect(cycX + 5, pipeY + 44, 12, 16, "#334155");
+    }
 
     // Soil & Concrete Foundation
     drawPxRect(0, floorY, w, 6, "#475569"); // Concrete slab
@@ -817,6 +840,16 @@
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText(`${Math.round(temp)}°C`, x + w / 2, y + h - 19);
+
+    // Secondary Upper Pyrometer Array in Level 2+
+    if (state.wave >= 2) {
+      const upperTemp = Math.round(temp * 0.92 + 3);
+      ctx.fillStyle = "#0b0e12";
+      ctx.fillRect(x + 10, y + 6, w - 20, 14);
+      ctx.fillStyle = getTempColor(upperTemp);
+      ctx.font = "bold 9px Consolas, monospace";
+      ctx.fillText(`HI:${upperTemp}°`, x + w / 2, y + 13);
+    }
 
     // Silo Chute Colored Filament Bar
     const filamentColor = FILAMENT_COLORS[silo.filamentIndex];
