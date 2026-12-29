@@ -32,6 +32,7 @@
   const btnRetry = document.getElementById("btn-retry");
   const btnKilnDown = document.getElementById("btn-kiln-down");
   const btnKilnUp = document.getElementById("btn-kiln-up");
+  const btnDiverter = document.getElementById("btn-diverter");
   const kilnTempReadout = document.getElementById("kiln-temp-readout");
   const kilnNeedle = document.getElementById("kiln-needle");
   const siloButtons = Array.from(document.querySelectorAll(".btn-silo"));
@@ -55,6 +56,10 @@
     coolant: 100,
     kilnTemp: 50,
     coreHealth: 100,
+    chuteBias: 0.5,
+    chuteACount: 0,
+    chuteBCount: 0,
+    chuteQuota: 15,
     pointerX: -1,
     pointerY: -1,
     hoveredSilo: -1,
@@ -157,6 +162,9 @@
     state.coolant = 100;
     state.kilnTemp = 50;
     state.coreHealth = 100;
+    state.chuteBias = 0.5;
+    state.chuteACount = 0;
+    state.chuteBCount = 0;
     state.particles = [];
     state.grains = [];
     state.feedbackTexts = [];
@@ -247,6 +255,14 @@
     }
   }
 
+  function cycleDiverter() {
+    if (state.mode !== GAME_STATES.PLAYING) return;
+    if (state.chuteBias === 0.5) state.chuteBias = 0.2;
+    else if (state.chuteBias === 0.2) state.chuteBias = 0.8;
+    else state.chuteBias = 0.5;
+    updateHUD();
+  }
+
   function adjustKilnTemp(delta) {
     if (state.mode !== GAME_STATES.PLAYING) return;
     state.kilnTemp = Math.max(20, Math.min(120, state.kilnTemp + delta));
@@ -273,6 +289,11 @@
       const disabled = state.mode !== GAME_STATES.PLAYING;
       btnKilnDown.disabled = disabled;
       btnKilnUp.disabled = disabled;
+    }
+    if (btnDiverter) {
+      btnDiverter.disabled = state.mode !== GAME_STATES.PLAYING;
+      btnDiverter.textContent =
+        state.chuteBias < 0.4 ? "DIV: CHUTE A" : state.chuteBias > 0.6 ? "DIV: CHUTE B" : "DIV: BAL";
     }
 
     siloButtons.forEach((btn, i) => {
@@ -352,7 +373,7 @@
         y: beltY - 4,
         vx: 78 + Math.random() * 18,
         vy: 0,
-        targetChute: Math.random() < 0.5 ? 0 : 1,
+        targetChute: Math.random() < state.chuteBias ? 1 : 0,
         onBelt: true,
       });
     }
@@ -385,6 +406,8 @@
         // Reached floor / collected at chute base
         if (g.y >= floorY - 4) {
           state.score += 5;
+          if (g.targetChute === 0) state.chuteACount += 1;
+          else state.chuteBCount += 1;
           state.grains.splice(i, 1);
         }
       }
@@ -543,18 +566,31 @@
       ctx.fillText("! CORE UNSAFE !", kilnX + kilnW / 2, kilnY - 46);
     }
 
-    // Two Pixel-Art Output Chutes (right side)
+    // Two Pixel-Art Output Chutes (right side) with Throughput & Delivery Progress
     const chuteAX = Math.min(w - 120, Math.round(w * 0.82));
     const chuteBX = Math.min(w - 60, Math.round(w * 0.92));
     const chuteY = floorY - 88;
-    [chuteAX, chuteBX].forEach((cx) => {
-      drawPxRect(cx, chuteY, 44, 24, "#475569");
-      drawPxRect(cx + 8, chuteY + 24, 28, 30, "#334155");
-      drawPxRect(cx + 14, chuteY + 54, 16, 18, "#64748b");
+    const chutes = [
+      { x: chuteAX, label: "A", count: state.chuteACount, share: Math.round((1 - state.chuteBias) * 100) },
+      { x: chuteBX, label: "B", count: state.chuteBCount, share: Math.round(state.chuteBias * 100) },
+    ];
+    chutes.forEach((c) => {
+      drawPxRect(c.x, chuteY, 44, 24, "#475569");
+      drawPxRect(c.x + 8, chuteY + 24, 28, 30, "#334155");
+      drawPxRect(c.x + 14, chuteY + 54, 16, 18, "#64748b");
       const grainDrop = Math.floor(animTime * 24) % 12;
       for (let gy = chuteY + 72 + (grainDrop % 6); gy < floorY - 4; gy += 8) {
-        drawPxRect(cx + 19, gy, 5, 5, "#eab308");
+        drawPxRect(c.x + 19, gy, 5, 5, "#eab308");
       }
+
+      // Throughput & Delivery Progress Bar above each chute
+      const prog = Math.min(1, (c.count % state.chuteQuota) / state.chuteQuota);
+      drawPxRect(c.x, chuteY - 22, 44, 6, "#111827");
+      drawPxRect(c.x + 1, chuteY - 21, Math.round(42 * prog), 4, "#22c55e");
+      ctx.fillStyle = "#e6edf3";
+      ctx.font = "bold 9px Consolas, monospace";
+      ctx.textAlign = "center";
+      ctx.fillText(`${c.label}:${c.share}%`, c.x + 22, chuteY - 26);
     });
 
     // Soil & Concrete Foundation
@@ -777,10 +813,13 @@
       adjustKilnTemp(-10);
     } else if (e.key === "=" || e.key === "+") {
       adjustKilnTemp(10);
+    } else if (key === "q" || key === "e") {
+      cycleDiverter();
     }
   });
 
   // Button Bindings
+  if (btnDiverter) btnDiverter.addEventListener("click", cycleDiverter);
   if (btnKilnDown) btnKilnDown.addEventListener("click", () => adjustKilnTemp(-10));
   if (btnKilnUp) btnKilnUp.addEventListener("click", () => adjustKilnTemp(10));
   siloButtons.forEach((btn) => {
