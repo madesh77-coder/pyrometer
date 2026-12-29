@@ -111,9 +111,10 @@
       const dot = document.createElement("span");
       const silo = state.silos[i];
       const isMatch = silo && silo.filamentIndex === colorIdx;
+      const zoneLabel = state.wave >= 2 ? (i < 2 ? " [Z1]" : " [Z2]") : "";
       dot.className = `pattern-dot ${isMatch ? "matched" : "mismatched"}`;
       dot.style.backgroundColor = FILAMENT_COLORS[colorIdx];
-      dot.title = `Silo ${i + 1}: ${isMatch ? "Matched" : "Mismatch"}`;
+      dot.title = `Silo ${i + 1}${zoneLabel}: ${isMatch ? "Matched" : "Mismatch"}`;
       targetPatternEl.appendChild(dot);
     });
   }
@@ -436,7 +437,22 @@
 
     // Update silos & kiln fragile core
     const waveMultiplier = 1 + (state.wave - 1) * 0.18;
-    const kilnFactor = 0.75 + (state.kilnTemp / 100) * 0.6;
+    const z1Aligned =
+      state.wave >= 2 &&
+      state.silos.length >= 2 &&
+      state.silos[0].filamentIndex === state.targetPattern[0] &&
+      state.silos[1].filamentIndex === state.targetPattern[1];
+    const z2Aligned =
+      state.wave >= 2 &&
+      state.silos.length >= 4 &&
+      state.silos[2].filamentIndex === state.targetPattern[2] &&
+      state.silos[3].filamentIndex === state.targetPattern[3];
+
+    if (z1Aligned) {
+      state.kilnTemp = Math.max(25, state.kilnTemp - 2.5 * dt);
+    }
+    const z2HeatFactor = z2Aligned ? 0.65 : 1;
+    const kilnFactor = (0.75 + (state.kilnTemp / 100) * 0.6) * z2HeatFactor;
     if (state.kilnTemp >= CRITICAL_TEMP) {
       state.integrity -= 4.5 * dt;
       state.coreHealth = Math.max(0, state.coreHealth - 18 * dt);
@@ -877,6 +893,18 @@
       ctx.fillStyle = getTempColor(upperTemp);
       ctx.font = "bold 9px Consolas, monospace";
       ctx.fillText(`HI:${upperTemp}°`, x + w / 2, y + 13);
+
+      // Kiln Zone Array Link Badge (Z1: Silos 1-2, Z2: Silos 3-4)
+      const zoneName = index < 2 ? "Z1" : "Z2";
+      const zoneMatched =
+        index < 2
+          ? state.silos[0].filamentIndex === state.targetPattern[0] &&
+            state.silos[1].filamentIndex === state.targetPattern[1]
+          : state.silos[2].filamentIndex === state.targetPattern[2] &&
+            state.silos[3].filamentIndex === state.targetPattern[3];
+      ctx.fillStyle = zoneMatched ? "#22c55e" : "#eab308";
+      ctx.font = "bold 9px Consolas, monospace";
+      ctx.fillText(`${zoneName} ${zoneMatched ? "OK" : "SYNC"}`, x + w / 2, y - 20);
     }
 
     // Silo Chute Colored Filament Bar
