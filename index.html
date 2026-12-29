@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Granary Pyrometer — Industrial Grain Elevator</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="control-header">
+      <div class="brand">
+        <div class="hazard-badge" aria-hidden="true"></div>
+        <div>
+          <h1>GRANARY PYROMETER</h1>
+          <p class="subtitle">SILO THERMAL MONITORING &amp; VENTING CONTROL</p>
+        </div>
+      </div>
+
+      <div class="hud-bar" role="status" aria-live="polite">
+        <div class="hud-gauge">
+          <span class="hud-label">SCORE</span>
+          <span id="hud-score" class="hud-value">0000</span>
+        </div>
+        <div class="hud-gauge">
+          <span class="hud-label">SHIFT</span>
+          <span id="hud-wave" class="hud-value">01</span>
+        </div>
+        <div class="hud-gauge">
+          <span class="hud-label">INTEGRITY</span>
+          <span id="hud-integrity" class="hud-value">100%</span>
+        </div>
+        <div class="hud-gauge">
+          <span class="hud-label">COOLANT</span>
+          <span id="hud-coolant" class="hud-value">100%</span>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button id="btn-pause" class="btn btn-secondary" type="button" disabled>PAUSE</button>
+        <button id="btn-restart" class="btn btn-primary" type="button">NEW SHIFT</button>
+      </div>
+    </header>
+
+    <main class="stage-wrapper">
+      <div id="canvas-container" class="canvas-container">
+        <canvas id="gameCanvas" aria-label="Granary Pyrometer Game Canvas"></canvas>
+
+        <!-- State Overlays -->
+        <div id="overlay-menu" class="overlay active">
+          <div class="overlay-card">
+            <div class="hazard-strip"></div>
+            <h2>ELEVATOR CONTROL ONLINE</h2>
+            <p>
+              Monitor silo pyrometers and prevent grain bin combustion.
+              Move your probe over a silo to inspect its core temperature,
+              then <strong>Click / Tap</strong> (or press <strong>1–4</strong>) to engage
+              the cooling vent.
+            </p>
+            <button id="btn-start" class="btn btn-primary btn-lg" type="button">START SHIFT</button>
+          </div>
+        </div>
+
+        <div id="overlay-pause" class="overlay">
+          <div class="overlay-card">
+            <h2>SHIFT PAUSED</h2>
+            <p>All augers and intake conveyors are on standby.</p>
+            <button id="btn-resume" class="btn btn-primary btn-lg" type="button">RESUME</button>
+          </div>
+        </div>
+
+        <div id="overlay-gameover" class="overlay">
+          <div class="overlay-card">
+            <div class="hazard-strip danger"></div>
+            <h2>FACILITY OVERHEATED</h2>
+            <p id="gameover-summary">Final Score: 0</p>
+            <button id="btn-retry" class="btn btn-primary btn-lg" type="button">RESTART SHIFT</button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <footer class="control-footer">
+      <span>CONTROLS: <strong>MOUSE / TOUCH</strong> to probe &amp; vent silos</span>
+      <span>KEYS: <strong>1–4</strong> vent silo • <strong>P</strong> pause • <strong>R</strong> restart</span>
+    </footer>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
