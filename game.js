@@ -22,6 +22,10 @@
   // HUD & Overlay Elements
   const hudScore = document.getElementById("hud-score");
   const hudWave = document.getElementById("hud-wave");
+  const hudKiln = document.getElementById("hud-kiln");
+  const hudMatch = document.getElementById("hud-match");
+  const hudThroughput = document.getElementById("hud-throughput");
+  const hudHopper = document.getElementById("hud-hopper");
   const hudIntegrity = document.getElementById("hud-integrity");
   const hudCoolant = document.getElementById("hud-coolant");
   const targetPatternEl = document.getElementById("target-pattern");
@@ -285,6 +289,25 @@
   function updateHUD() {
     hudScore.textContent = String(Math.floor(state.score)).padStart(4, "0");
     hudWave.textContent = String(state.wave).padStart(2, "0");
+    if (hudKiln) {
+      hudKiln.textContent = `${Math.round(state.kilnTemp)}°C`;
+      hudKiln.style.color = getTempColor(state.kilnTemp);
+    }
+    if (hudMatch) {
+      const matchedCount = state.silos.filter(
+        (s, i) => s.filamentIndex === state.targetPattern[i]
+      ).length;
+      hudMatch.textContent = `${matchedCount}/${SILO_COUNT}`;
+      hudMatch.style.color = matchedCount === SILO_COUNT ? "#22c55e" : "#eab308";
+    }
+    if (hudThroughput) {
+      hudThroughput.textContent = `${state.chuteACount}/${state.chuteBCount}`;
+      hudThroughput.style.color = "#38bdf8";
+    }
+    if (hudHopper) {
+      hudHopper.textContent = state.hopperClogged ? "CLOGGED" : "OK";
+      hudHopper.style.color = state.hopperClogged ? "#ef4444" : "#22c55e";
+    }
     hudIntegrity.textContent = `${Math.max(0, Math.round(state.integrity))}%`;
     hudCoolant.textContent = `${Math.round(state.coolant)}%`;
 
