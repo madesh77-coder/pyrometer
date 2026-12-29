@@ -33,6 +33,7 @@
   const btnKilnDown = document.getElementById("btn-kiln-down");
   const btnKilnUp = document.getElementById("btn-kiln-up");
   const btnDiverter = document.getElementById("btn-diverter");
+  const btnHopper = document.getElementById("btn-hopper");
   const kilnTempReadout = document.getElementById("kiln-temp-readout");
   const kilnNeedle = document.getElementById("kiln-needle");
   const siloButtons = Array.from(document.querySelectorAll(".btn-silo"));
@@ -60,6 +61,8 @@
     chuteACount: 0,
     chuteBCount: 0,
     chuteQuota: 15,
+    hopperClogged: false,
+    hopperCooldown: 10,
     pointerX: -1,
     pointerY: -1,
     hoveredSilo: -1,
@@ -165,6 +168,8 @@
     state.chuteBias = 0.5;
     state.chuteACount = 0;
     state.chuteBCount = 0;
+    state.hopperClogged = false;
+    state.hopperCooldown = 10;
     state.particles = [];
     state.grains = [];
     state.feedbackTexts = [];
@@ -255,6 +260,14 @@
     }
   }
 
+  function clearHopper() {
+    if (state.mode !== GAME_STATES.PLAYING || !state.hopperClogged) return;
+    state.hopperClogged = false;
+    state.hopperCooldown = 12 + Math.random() * 6;
+    state.score += 30;
+    updateHUD();
+  }
+
   function cycleDiverter() {
     if (state.mode !== GAME_STATES.PLAYING) return;
     if (state.chuteBias === 0.5) state.chuteBias = 0.2;
@@ -294,6 +307,11 @@
       btnDiverter.disabled = state.mode !== GAME_STATES.PLAYING;
       btnDiverter.textContent =
         state.chuteBias < 0.4 ? "DIV: CHUTE A" : state.chuteBias > 0.6 ? "DIV: CHUTE B" : "DIV: BAL";
+    }
+    if (btnHopper) {
+      btnHopper.disabled = state.mode !== GAME_STATES.PLAYING;
+      btnHopper.textContent = state.hopperClogged ? "HOPPER: CLOGGED!" : "HOPPER: OK";
+      btnHopper.classList.toggle("btn-hopper-clogged", state.hopperClogged);
     }
 
     siloButtons.forEach((btn, i) => {
@@ -367,7 +385,17 @@
     const chuteBX = Math.min(state.width - 60, Math.round(state.width * 0.92));
     const chuteY = floorY - 88;
 
-    if (Math.random() < 3.5 * dt && state.grains.length < 36) {
+    // Auger hopper blockage event
+    if (!state.hopperClogged) {
+      state.hopperCooldown -= dt;
+      if (state.hopperCooldown <= 0) {
+        state.hopperClogged = true;
+      }
+    } else {
+      state.integrity -= 2.5 * dt;
+    }
+
+    if (!state.hopperClogged && Math.random() < 3.5 * dt && state.grains.length < 36) {
       state.grains.push({
         x: beltStartX + 4,
         y: beltY - 4,
@@ -383,7 +411,9 @@
       const targetX = g.targetChute === 0 ? chuteAX + 22 : chuteBX + 22;
 
       if (g.onBelt) {
-        g.x += g.vx * dt;
+        if (!state.hopperClogged) {
+          g.x += g.vx * dt;
+        }
         g.y = beltY - 4;
         // Collision with chute diverter / end of belt
         if (g.x >= targetX || g.x >= beltEndX) {
@@ -510,6 +540,16 @@
     // Conveyor rollers
     for (let rx = beltStartX; rx <= beltEndX; rx += 32) {
       drawPxRect(rx - 3, beltY + 8, 6, 6, "#94a3b8");
+    }
+
+    // Auger Hopper at conveyor intake
+    drawPxRect(beltStartX - 10, beltY - 14, 20, 18, state.hopperClogged ? "#ef4444" : "#475569");
+    drawPxRect(beltStartX - 6, beltY - 10, 12, 10, state.hopperClogged ? "#fbbf24" : "#1e293b");
+    if (state.hopperClogged && Math.sin(animTime * 10) > -0.2) {
+      ctx.fillStyle = "#ef4444";
+      ctx.font = "bold 10px Consolas, monospace";
+      ctx.textAlign = "left";
+      ctx.fillText("! AUGER CLOGGED !", beltStartX - 8, beltY - 20);
     }
 
     // Pixel-art Kiln (left side)
@@ -815,11 +855,14 @@
       adjustKilnTemp(10);
     } else if (key === "q" || key === "e") {
       cycleDiverter();
+    } else if (key === "h") {
+      clearHopper();
     }
   });
 
   // Button Bindings
   if (btnDiverter) btnDiverter.addEventListener("click", cycleDiverter);
+  if (btnHopper) btnHopper.addEventListener("click", clearHopper);
   if (btnKilnDown) btnKilnDown.addEventListener("click", () => adjustKilnTemp(-10));
   if (btnKilnUp) btnKilnUp.addEventListener("click", () => adjustKilnTemp(10));
   siloButtons.forEach((btn) => {
