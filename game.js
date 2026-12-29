@@ -9,6 +9,7 @@
   });
 
   const SILO_COUNT = 4;
+  const FILAMENT_COLORS = ["#ef4444", "#eab308", "#22c55e", "#38bdf8"];
   const AMBIENT_TEMP = 24;
   const WARNING_TEMP = 65;
   const CRITICAL_TEMP = 95;
@@ -23,6 +24,7 @@
   const hudWave = document.getElementById("hud-wave");
   const hudIntegrity = document.getElementById("hud-integrity");
   const hudCoolant = document.getElementById("hud-coolant");
+  const targetPatternEl = document.getElementById("target-pattern");
   const btnStart = document.getElementById("btn-start");
   const btnPause = document.getElementById("btn-pause");
   const btnResume = document.getElementById("btn-resume");
@@ -51,9 +53,29 @@
     pointerY: -1,
     hoveredSilo: -1,
     selectedSilo: 0,
+    targetPattern: [0, 1, 2, 3],
     silos: [],
     particles: [],
   };
+
+  function generateTargetPattern() {
+    state.targetPattern = Array.from({ length: SILO_COUNT }, () =>
+      Math.floor(Math.random() * FILAMENT_COLORS.length)
+    );
+    renderTargetPattern();
+  }
+
+  function renderTargetPattern() {
+    if (!targetPatternEl) return;
+    targetPatternEl.innerHTML = "";
+    state.targetPattern.forEach((colorIdx, i) => {
+      const dot = document.createElement("span");
+      dot.className = "pattern-dot";
+      dot.style.backgroundColor = FILAMENT_COLORS[colorIdx];
+      dot.title = `Silo ${i + 1} Target`;
+      targetPatternEl.appendChild(dot);
+    });
+  }
 
   function createSilos() {
     state.silos = Array.from({ length: SILO_COUNT }, (_, idx) => ({
@@ -61,6 +83,7 @@
       temp: AMBIENT_TEMP + Math.random() * 10,
       heatRate: 2.2 + Math.random() * 1.4,
       grainLevel: 0.72 + Math.random() * 0.2,
+      filamentIndex: idx % FILAMENT_COLORS.length,
       ventTimer: 0,
       alertFlash: 0,
       x: 0,
@@ -123,6 +146,7 @@
     state.coolant = 100;
     state.particles = [];
     createSilos();
+    generateTargetPattern();
     setMode(GAME_STATES.PLAYING);
     updateHUD();
   }
@@ -138,7 +162,22 @@
   function ventSilo(index) {
     if (state.mode !== GAME_STATES.PLAYING) return;
     const silo = state.silos[index];
-    if (!silo || state.coolant < 14) return;
+    if (!silo) return;
+
+    // Cycle colored filament position on click/activate
+    silo.filamentIndex = (silo.filamentIndex + 1) % FILAMENT_COLORS.length;
+
+    // Check if all silo filaments match the target color pattern
+    const isPatternMatch = state.silos.every(
+      (s, i) => s.filamentIndex === state.targetPattern[i]
+    );
+    if (isPatternMatch) {
+      state.score += 250;
+      state.integrity = Math.min(100, state.integrity + 10);
+      generateTargetPattern();
+    }
+
+    if (state.coolant < 14) return;
 
     state.coolant = Math.max(0, state.coolant - 14);
     const cooled = Math.min(silo.temp - AMBIENT_TEMP, 26);
@@ -431,6 +470,19 @@
     ctx.textBaseline = "middle";
     ctx.fillText(`${Math.round(temp)}°C`, x + w / 2, y + h - 19);
 
+    // Silo Chute Colored Filament Bar
+    const filamentColor = FILAMENT_COLORS[silo.filamentIndex];
+    const filY = y + h + 4;
+    ctx.fillStyle = "#111827";
+    ctx.fillRect(x + 8, filY, w - 16, 12);
+    ctx.fillStyle = filamentColor;
+    ctx.fillRect(x + 10, filY + 2, w - 20, 8);
+
+    // Target match indicator dot next to filament
+    const isMatch = silo.filamentIndex === state.targetPattern[index];
+    ctx.fillStyle = isMatch ? "#22c55e" : "#4b5563";
+    ctx.fillRect(x + w - 6, filY + 3, 4, 6);
+
     // Silo ID badge
     ctx.fillStyle = "#e6edf3";
     ctx.font = "bold 11px system-ui, sans-serif";
@@ -549,6 +601,7 @@
 
   // Initialize
   createSilos();
+  generateTargetPattern();
   resizeCanvas();
   setMode(GAME_STATES.MENU);
   requestAnimationFrame(gameLoop);

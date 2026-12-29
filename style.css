@@ -116,6 +116,23 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+.target-pattern-gauge {
+  align-items: center;
+}
+
+.target-pattern {
+  display: flex;
+  gap: 0.3rem;
+  margin-top: 0.2rem;
+}
+
+.pattern-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 2px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+}
+
 /* Buttons */
 .header-actions {
   display: flex;
