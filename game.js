@@ -61,6 +61,7 @@
     selectedSilo: 0,
     targetPattern: [0, 1, 2, 3],
     silos: [],
+    grains: [],
     particles: [],
     feedbackTexts: [],
     matchFlash: 0,
@@ -157,6 +158,7 @@
     state.kilnTemp = 50;
     state.coreHealth = 100;
     state.particles = [];
+    state.grains = [];
     state.feedbackTexts = [];
     state.matchFlash = 0;
     createSilos();
@@ -335,6 +337,59 @@
     // Passive survival score
     state.score += 5 * dt;
 
+    // Update grains on conveyor belt toward two output chutes
+    const beltY = Math.max(24, Math.round(state.height * 0.1)) + 24;
+    const beltStartX = Math.max(24, Math.round(state.width * 0.08));
+    const beltEndX = Math.min(state.width - 24, Math.round(state.width * 0.9));
+    const floorY = Math.round(state.height - Math.max(44, state.height * 0.11));
+    const chuteAX = Math.min(state.width - 120, Math.round(state.width * 0.82));
+    const chuteBX = Math.min(state.width - 60, Math.round(state.width * 0.92));
+    const chuteY = floorY - 88;
+
+    if (Math.random() < 3.5 * dt && state.grains.length < 36) {
+      state.grains.push({
+        x: beltStartX + 4,
+        y: beltY - 4,
+        vx: 78 + Math.random() * 18,
+        vy: 0,
+        targetChute: Math.random() < 0.5 ? 0 : 1,
+        onBelt: true,
+      });
+    }
+
+    for (let i = state.grains.length - 1; i >= 0; i--) {
+      const g = state.grains[i];
+      const targetX = g.targetChute === 0 ? chuteAX + 22 : chuteBX + 22;
+
+      if (g.onBelt) {
+        g.x += g.vx * dt;
+        g.y = beltY - 4;
+        // Collision with chute diverter / end of belt
+        if (g.x >= targetX || g.x >= beltEndX) {
+          g.onBelt = false;
+          g.vx = 0;
+          g.vy = 60;
+        }
+      } else {
+        g.vy += 260 * dt;
+        g.y += g.vy * dt;
+        // Collision with output chute mouth
+        if (
+          g.y >= chuteY &&
+          g.y <= chuteY + 24 &&
+          ((g.x >= chuteAX && g.x <= chuteAX + 44) ||
+            (g.x >= chuteBX && g.x <= chuteBX + 44))
+        ) {
+          g.vy = Math.min(g.vy, 140);
+        }
+        // Reached floor / collected at chute base
+        if (g.y >= floorY - 4) {
+          state.score += 5;
+          state.grains.splice(i, 1);
+        }
+      }
+    }
+
     // Update particles
     for (let i = state.particles.length - 1; i >= 0; i--) {
       const p = state.particles[i];
@@ -488,18 +543,19 @@
       ctx.fillText("! CORE UNSAFE !", kilnX + kilnW / 2, kilnY - 46);
     }
 
-    // Pixel-art Output Chute (right side)
-    const chuteX = Math.min(w - 64, Math.round(w * 0.92));
+    // Two Pixel-Art Output Chutes (right side)
+    const chuteAX = Math.min(w - 120, Math.round(w * 0.82));
+    const chuteBX = Math.min(w - 60, Math.round(w * 0.92));
     const chuteY = floorY - 88;
-    drawPxRect(chuteX, chuteY, 44, 24, "#475569");
-    drawPxRect(chuteX + 8, chuteY + 24, 28, 30, "#334155");
-    // Angled discharge spout
-    drawPxRect(chuteX + 14, chuteY + 54, 16, 18, "#64748b");
-    // Falling grain stream
-    const grainDrop = Math.floor(animTime * 24) % 12;
-    for (let gy = chuteY + 72 + (grainDrop % 6); gy < floorY - 4; gy += 8) {
-      drawPxRect(chuteX + 19, gy, 5, 5, "#eab308");
-    }
+    [chuteAX, chuteBX].forEach((cx) => {
+      drawPxRect(cx, chuteY, 44, 24, "#475569");
+      drawPxRect(cx + 8, chuteY + 24, 28, 30, "#334155");
+      drawPxRect(cx + 14, chuteY + 54, 16, 18, "#64748b");
+      const grainDrop = Math.floor(animTime * 24) % 12;
+      for (let gy = chuteY + 72 + (grainDrop % 6); gy < floorY - 4; gy += 8) {
+        drawPxRect(cx + 19, gy, 5, 5, "#eab308");
+      }
+    });
 
     // Soil & Concrete Foundation
     drawPxRect(0, floorY, w, 6, "#475569"); // Concrete slab
@@ -628,6 +684,9 @@
   function render() {
     drawBackground();
     state.silos.forEach((silo, i) => drawSilo(silo, i));
+    for (const g of state.grains) {
+      drawPxRect(g.x - 2, g.y - 2, 5, 5, "#facc15");
+    }
     drawParticles();
 
     if (state.matchFlash > 0) {
