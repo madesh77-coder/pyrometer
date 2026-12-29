@@ -37,6 +37,10 @@
   const btnRetry = document.getElementById("btn-retry");
   const btnKilnDown = document.getElementById("btn-kiln-down");
   const btnKilnUp = document.getElementById("btn-kiln-up");
+  const btnKiln2Down = document.getElementById("btn-kiln2-down");
+  const btnKiln2Up = document.getElementById("btn-kiln2-up");
+  const kiln2TempReadout = document.getElementById("kiln2-temp-readout");
+  const kiln2Needle = document.getElementById("kiln2-needle");
   const btnDiverter = document.getElementById("btn-diverter");
   const btnHopper = document.getElementById("btn-hopper");
   const kilnTempReadout = document.getElementById("kiln-temp-readout");
@@ -72,6 +76,8 @@
     coolant: 100,
     kilnTemp: 50,
     coreHealth: 100,
+    kilnZ2Temp: 45,
+    coreZ2Health: 100,
     chuteBias: 0.5,
     chuteACount: 0,
     chuteBCount: 0,
@@ -211,6 +217,8 @@
     state.coolant = 100;
     state.kilnTemp = 50;
     state.coreHealth = 100;
+    state.kilnZ2Temp = 45;
+    state.coreZ2Health = 100;
     state.chuteBias = 0.5;
     state.chuteACount = 0;
     state.chuteBCount = 0;
@@ -338,6 +346,12 @@
     updateHUD();
   }
 
+  function adjustKilnZ2Temp(delta) {
+    if (state.mode !== GAME_STATES.PLAYING) return;
+    state.kilnZ2Temp = Math.max(20, Math.min(120, state.kilnZ2Temp + delta));
+    updateHUD();
+  }
+
   function updateHUD() {
     hudScore.textContent = String(Math.floor(state.score)).padStart(4, "0");
     hudWave.textContent = String(state.wave).padStart(2, "0");
@@ -377,6 +391,17 @@
       const disabled = state.mode !== GAME_STATES.PLAYING;
       btnKilnDown.disabled = disabled;
       btnKilnUp.disabled = disabled;
+    }
+    if (kiln2TempReadout && kiln2Needle) {
+      kiln2TempReadout.textContent = `${Math.round(state.kilnZ2Temp)}°C`;
+      kiln2TempReadout.style.color = getTempColor(state.kilnZ2Temp);
+      const pct2 = Math.max(0, Math.min(100, ((state.kilnZ2Temp - 20) / 100) * 100));
+      kiln2Needle.style.left = `${pct2}%`;
+    }
+    if (btnKiln2Down && btnKiln2Up) {
+      const disabled = state.mode !== GAME_STATES.PLAYING;
+      btnKiln2Down.disabled = disabled;
+      btnKiln2Up.disabled = disabled;
     }
     if (btnDiverter) {
       btnDiverter.disabled = state.mode !== GAME_STATES.PLAYING;
@@ -451,6 +476,9 @@
     if (z1Aligned) {
       state.kilnTemp = Math.max(25, state.kilnTemp - 2.5 * dt);
     }
+    if (z2Aligned) {
+      state.kilnZ2Temp = Math.max(25, state.kilnZ2Temp - 2.5 * dt);
+    }
     const z2HeatFactor = z2Aligned ? 0.65 : 1;
     const kilnFactor = (0.75 + (state.kilnTemp / 100) * 0.6) * z2HeatFactor;
     if (state.kilnTemp >= CRITICAL_TEMP) {
@@ -460,6 +488,16 @@
       state.coreHealth = Math.max(0, state.coreHealth - 7 * dt);
     } else {
       state.coreHealth = Math.min(100, state.coreHealth + 4 * dt);
+    }
+    if (state.wave >= 2) {
+      if (state.kilnZ2Temp >= CRITICAL_TEMP) {
+        state.integrity -= 3.5 * dt;
+        state.coreZ2Health = Math.max(0, state.coreZ2Health - 16 * dt);
+      } else if (state.kilnZ2Temp >= WARNING_TEMP) {
+        state.coreZ2Health = Math.max(0, state.coreZ2Health - 6 * dt);
+      } else {
+        state.coreZ2Health = Math.min(100, state.coreZ2Health + 4 * dt);
+      }
     }
     for (const silo of state.silos) {
       silo.temp = Math.min(
@@ -593,10 +631,14 @@
       }
     }
 
-    // Check game over (facility integrity or fragile kiln core overheat)
+    // Check game over (facility integrity or fragile kiln cores overheat)
     if (state.coreHealth <= 0) {
       state.coreHealth = 0;
-      gameoverSummary.textContent = `KILN CORE OVERHEATED • Shift ${state.wave} • Final Score: ${Math.floor(state.score)}`;
+      gameoverSummary.textContent = `KILN Z1 CORE OVERHEATED • Level ${state.wave} • Final Score: ${Math.floor(state.score)}`;
+      setMode(GAME_STATES.GAME_OVER);
+    } else if (state.coreZ2Health <= 0) {
+      state.coreZ2Health = 0;
+      gameoverSummary.textContent = `KILN Z2 CORE OVERHEATED • Level ${state.wave} • Final Score: ${Math.floor(state.score)}`;
       setMode(GAME_STATES.GAME_OVER);
     } else if (state.integrity <= 0) {
       state.integrity = 0;
@@ -705,13 +747,22 @@
     drawPxRect(kilnX, kilnY, kilnW, kilnH, "#7c2d12");
     drawPxRect(kilnX + 4, kilnY + 4, kilnW - 8, kilnH - 8, "#9a3412");
     if (state.wave >= 2) {
-      // Secondary Pre-Heat Kiln Zone
-      drawPxRect(kilnX + kilnW + 4, kilnY + 18, Math.round(kilnW * 0.65), kilnH - 18, "#7c2d12");
-      drawPxRect(kilnX + kilnW + 8, kilnY + 24, Math.round(kilnW * 0.65) - 8, 18, "#f97316");
-      ctx.fillStyle = "#eab308";
+      // Secondary Pre-Heat Kiln Zone (Z2) with independent core indicator
+      const z2X = kilnX + kilnW + 4;
+      const z2W = Math.round(kilnW * 0.65);
+      const z2Y = kilnY + 18;
+      const z2H = kilnH - 18;
+      const z2Unsafe = state.kilnZ2Temp >= WARNING_TEMP;
+      const z2Color =
+        state.kilnZ2Temp >= CRITICAL_TEMP ? "#ef4444" : z2Unsafe ? "#f97316" : "#38bdf8";
+      drawPxRect(z2X, z2Y, z2W, z2H, "#7c2d12");
+      drawPxRect(z2X + 4, z2Y + 6, z2W - 8, 18, z2Color);
+      drawPxRect(z2X + 4, z2Y + 28, z2W - 8, 4, "#1f2937");
+      drawPxRect(z2X + 4, z2Y + 28, Math.round((z2W - 8) * (state.coreZ2Health / 100)), 4, z2Color);
+      ctx.fillStyle = z2Unsafe ? "#ef4444" : "#eab308";
       ctx.font = "bold 8px Consolas, monospace";
       ctx.textAlign = "center";
-      ctx.fillText("Z2", kilnX + kilnW + 4 + Math.round(kilnW * 0.32), kilnY + 14);
+      ctx.fillText(z2Unsafe ? "Z2!" : "Z2", z2X + Math.round(z2W / 2), kilnY + 14);
     }
     // Firebox glow
     const flicker = Math.sin(animTime * 14) > 0 ? "#fbbf24" : "#f97316";
@@ -1070,6 +1121,10 @@
       adjustKilnTemp(-10);
     } else if (e.key === "=" || e.key === "+") {
       adjustKilnTemp(10);
+    } else if (e.key === "[") {
+      adjustKilnZ2Temp(-10);
+    } else if (e.key === "]") {
+      adjustKilnZ2Temp(10);
     } else if (key === "q" || key === "e") {
       cycleDiverter();
     } else if (key === "h") {
@@ -1090,6 +1145,8 @@
   if (btnWinRestart) btnWinRestart.addEventListener("click", startNewShift);
   if (btnKilnDown) btnKilnDown.addEventListener("click", () => adjustKilnTemp(-10));
   if (btnKilnUp) btnKilnUp.addEventListener("click", () => adjustKilnTemp(10));
+  if (btnKiln2Down) btnKiln2Down.addEventListener("click", () => adjustKilnZ2Temp(-10));
+  if (btnKiln2Up) btnKiln2Up.addEventListener("click", () => adjustKilnZ2Temp(10));
   siloButtons.forEach((btn) => {
     btn.addEventListener("click", () => {
       const idx = Number(btn.dataset.silo);

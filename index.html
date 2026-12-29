@@ -68,7 +68,20 @@
               <div id="kiln-needle" class="kiln-needle"></div>
             </div>
           </div>
-          <button id="btn-kiln-up" class="btn btn-secondary btn-kiln" type="button" title="Increase Kiln Heat (+)">KILN +</button>
+          <button id="btn-kiln-up" class="btn btn-secondary btn-kiln" type="button" title="Increase Kiln Z1 Heat (+)">Z1 +</button>
+        </div>
+        <div class="kiln-panel" role="group" aria-label="Kiln Zone 2 Temperature Regulation">
+          <button id="btn-kiln2-down" class="btn btn-secondary btn-kiln" type="button" title="Decrease Kiln Z2 Heat ([)">Z2 -</button>
+          <div class="kiln-gauge-wrap">
+            <span id="kiln2-temp-readout" class="kiln-readout">45°C</span>
+            <div class="kiln-gauge-track" aria-hidden="true">
+              <div class="kiln-zone safe"></div>
+              <div class="kiln-zone warning"></div>
+              <div class="kiln-zone critical"></div>
+              <div id="kiln2-needle" class="kiln-needle"></div>
+            </div>
+          </div>
+          <button id="btn-kiln2-up" class="btn btn-secondary btn-kiln" type="button" title="Increase Kiln Z2 Heat (])">Z2 +</button>
         </div>
         <div class="silo-panel" role="group" aria-label="Silo Vent Controls">
           <button class="btn btn-silo" data-silo="0" type="button">S1</button>
