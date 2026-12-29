@@ -89,16 +89,32 @@
 
         <!-- State Overlays -->
         <div id="overlay-menu" class="overlay active">
-          <div class="overlay-card">
+          <div class="overlay-card overlay-menu-card">
             <div class="hazard-strip"></div>
-            <h2>ELEVATOR CONTROL ONLINE</h2>
+            <h2>SELECT SHIFT LEVEL</h2>
             <p>
-              Monitor silo pyrometers and prevent grain bin combustion.
-              Move your probe over a silo to inspect its core temperature,
-              then <strong>Click / Tap</strong> (or press <strong>1–4</strong>) to engage
-              the cooling vent.
+              Monitor silo pyrometers, match filament patterns, regulate kiln heat,
+              and balance grain delivery.
             </p>
-            <button id="btn-start" class="btn btn-primary btn-lg" type="button">START SHIFT</button>
+            <div class="level-grid">
+              <button id="btn-level-1" class="level-card" type="button">
+                <div class="level-head">
+                  <strong>LEVEL 1: TRAINING ROOM</strong>
+                  <span id="lvl1-status" class="level-badge unlocked">READY</span>
+                </div>
+                <p class="level-desc">Learn pyrometer alignment, color matching, safe kiln heat, and grain delivery.</p>
+                <span id="lvl1-progress" class="level-progress">Progress: 0/3 Objectives</span>
+              </button>
+              <button id="btn-level-2" class="level-card locked" type="button" disabled>
+                <div class="level-head">
+                  <strong>LEVEL 2: INDUSTRIAL SHIFT</strong>
+                  <span id="lvl2-status" class="level-badge locked">LOCKED</span>
+                </div>
+                <p class="level-desc">Full elevator operation with faster heating, auger clogs, and continuous shifts.</p>
+                <span id="lvl2-progress" class="level-progress">Complete Level 1 to unlock</span>
+              </button>
+            </div>
+            <button id="btn-start" class="btn btn-primary btn-lg" type="button">START LEVEL 1</button>
           </div>
         </div>
 

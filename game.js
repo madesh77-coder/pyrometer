@@ -50,6 +50,12 @@
   const winSummary = document.getElementById("win-summary");
   const btnNextLevel = document.getElementById("btn-next-level");
   const btnWinRestart = document.getElementById("btn-win-restart");
+  const btnLevel1 = document.getElementById("btn-level-1");
+  const btnLevel2 = document.getElementById("btn-level-2");
+  const lvl1Status = document.getElementById("lvl1-status");
+  const lvl1Progress = document.getElementById("lvl1-progress");
+  const lvl2Status = document.getElementById("lvl2-status");
+  const lvl2Progress = document.getElementById("lvl2-progress");
 
   // Game State
   const state = {
@@ -73,6 +79,8 @@
     trainingPatternDone: false,
     trainingTempDone: false,
     trainingDeliveryDone: false,
+    level1Completed: false,
+    level2Unlocked: false,
     hopperClogged: false,
     hopperCooldown: 10,
     pointerX: -1,
@@ -170,9 +178,31 @@
     btnPause.textContent = nextMode === GAME_STATES.PAUSED ? "RESUME" : "PAUSE";
   }
 
-  function startNewShift() {
+  function updateLevelSelectUI() {
+    const doneCount =
+      (state.trainingPatternDone ? 1 : 0) +
+      (state.trainingTempDone ? 1 : 0) +
+      (state.trainingDeliveryDone ? 1 : 0);
+    if (lvl1Status && lvl1Progress) {
+      lvl1Status.textContent = state.level1Completed ? "COMPLETED" : "READY";
+      lvl1Progress.textContent = state.level1Completed
+        ? "Progress: 3/3 Completed"
+        : `Progress: ${doneCount}/3 Objectives`;
+    }
+    if (btnLevel2 && lvl2Status && lvl2Progress) {
+      btnLevel2.disabled = !state.level2Unlocked;
+      btnLevel2.classList.toggle("locked", !state.level2Unlocked);
+      lvl2Status.textContent = state.level2Unlocked ? "UNLOCKED" : "LOCKED";
+      lvl2Status.className = `level-badge ${state.level2Unlocked ? "unlocked" : "locked"}`;
+      lvl2Progress.textContent = state.level2Unlocked
+        ? "Ready for Industrial Shift"
+        : "Complete Level 1 to unlock";
+    }
+  }
+
+  function startLevel(levelNum) {
     state.score = 0;
-    state.wave = 1;
+    state.wave = levelNum;
     state.waveTimer = 0;
     state.integrity = 100;
     state.coolant = 100;
@@ -194,6 +224,10 @@
     generateTargetPattern();
     setMode(GAME_STATES.PLAYING);
     updateHUD();
+  }
+
+  function startNewShift() {
+    startLevel(1);
   }
 
   function togglePause() {
@@ -374,6 +408,9 @@
       }
       if (state.trainingPatternDone && state.trainingTempDone && state.trainingDeliveryDone) {
         state.score += 300;
+        state.level1Completed = true;
+        state.level2Unlocked = true;
+        updateLevelSelectUI();
         if (winSummary) {
           winSummary.textContent = `Level 1 Cleared! Score: ${Math.floor(state.score)}`;
         }
@@ -945,13 +982,12 @@
   // Button Bindings
   if (btnDiverter) btnDiverter.addEventListener("click", cycleDiverter);
   if (btnHopper) btnHopper.addEventListener("click", clearHopper);
+  if (btnLevel1) btnLevel1.addEventListener("click", () => startLevel(1));
+  if (btnLevel2) btnLevel2.addEventListener("click", () => {
+    if (state.level2Unlocked) startLevel(2);
+  });
   if (btnNextLevel) {
-    btnNextLevel.addEventListener("click", () => {
-      state.wave = 2;
-      state.waveTimer = 0;
-      setMode(GAME_STATES.PLAYING);
-      updateHUD();
-    });
+    btnNextLevel.addEventListener("click", () => startLevel(2));
   }
   if (btnWinRestart) btnWinRestart.addEventListener("click", startNewShift);
   if (btnKilnDown) btnKilnDown.addEventListener("click", () => adjustKilnTemp(-10));
@@ -979,6 +1015,7 @@
   // Initialize
   createSilos();
   generateTargetPattern();
+  updateLevelSelectUI();
   resizeCanvas();
   setMode(GAME_STATES.MENU);
   requestAnimationFrame(gameLoop);
