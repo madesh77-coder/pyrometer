@@ -43,6 +43,7 @@
   const kiln2Needle = document.getElementById("kiln2-needle");
   const btnDiverter = document.getElementById("btn-diverter");
   const btnHopper = document.getElementById("btn-hopper");
+  const btnSound = document.getElementById("btn-sound");
   const kilnTempReadout = document.getElementById("kiln-temp-readout");
   const kilnNeedle = document.getElementById("kiln-needle");
   const siloButtons = Array.from(document.querySelectorAll(".btn-silo"));
@@ -92,6 +93,8 @@
     hopperCooldown: 10,
     hopperX: 0,
     hopperDir: 1,
+    soundEnabled: true,
+    warnBeepTimer: 0,
     pointerX: -1,
     pointerY: -1,
     hoveredSilo: -1,
@@ -103,6 +106,74 @@
     feedbackTexts: [],
     matchFlash: 0,
   };
+
+  // Web Audio API Sound Engine
+  let audioCtx = null;
+  let humOsc = null;
+  let humGain = null;
+
+  function ensureAudio() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      audioCtx = new AC();
+    }
+    if (audioCtx.state === "suspended") {
+      audioCtx.resume().catch(() => {});
+    }
+    return audioCtx;
+  }
+
+  function playTone(freq, duration, type = "square", volume = 0.06) {
+    if (!state.soundEnabled) return;
+    const ac = ensureAudio();
+    if (!ac) return;
+    const osc = ac.createOscillator();
+    const gain = ac.createGain();
+    osc.type = type;
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(volume, ac.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + duration);
+    osc.connect(gain);
+    gain.connect(ac.destination);
+    osc.start();
+    osc.stop(ac.currentTime + duration);
+  }
+
+  function updateAmbientHum() {
+    if (!state.soundEnabled || state.mode !== GAME_STATES.PLAYING) {
+      if (humGain && audioCtx) {
+        humGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.1);
+      }
+      return;
+    }
+    const ac = ensureAudio();
+    if (!ac) return;
+    if (!humOsc) {
+      humOsc = ac.createOscillator();
+      humGain = ac.createGain();
+      humOsc.type = "sawtooth";
+      humOsc.frequency.value = 54;
+      const filter = ac.createBiquadFilter();
+      filter.type = "lowpass";
+      filter.frequency.value = 140;
+      humGain.gain.value = 0.02;
+      humOsc.connect(filter);
+      filter.connect(humGain);
+      humGain.connect(ac.destination);
+      humOsc.start();
+    }
+    humGain.gain.setTargetAtTime(0.022, ac.currentTime, 0.15);
+  }
+
+  function toggleSound() {
+    state.soundEnabled = !state.soundEnabled;
+    if (btnSound) {
+      btnSound.textContent = state.soundEnabled ? "SOUND: ON" : "SOUND: OFF";
+    }
+    updateAmbientHum();
+    if (state.soundEnabled) playTone(520, 0.08, "triangle", 0.06);
+  }
 
   function generateTargetPattern() {
     state.targetPattern = Array.from({ length: SILO_COUNT }, () =>
@@ -186,6 +257,7 @@
     btnPause.disabled =
       nextMode !== GAME_STATES.PLAYING && nextMode !== GAME_STATES.PAUSED;
     btnPause.textContent = nextMode === GAME_STATES.PAUSED ? "RESUME" : "PAUSE";
+    updateAmbientHum();
   }
 
   function updateLevelSelectUI() {
@@ -261,6 +333,7 @@
     // Cycle colored filament position on click/activate
     silo.filamentIndex = (silo.filamentIndex + 1) % FILAMENT_COLORS.length;
     const isSiloMatch = silo.filamentIndex === state.targetPattern[index];
+    playTone(isSiloMatch ? 660 : 320, 0.09, "triangle", 0.06);
 
     state.feedbackTexts.push({
       x: silo.x + silo.w / 2,
@@ -490,6 +563,22 @@
 
     // Coolant recharge
     state.coolant = Math.min(100, state.coolant + 11 * dt);
+
+    if (state.kilnTemp >= WARNING_TEMP || (state.wave >= 2 && state.kilnZ2Temp >= WARNING_TEMP)) {
+      state.warnBeepTimer -= dt;
+      if (state.warnBeepTimer <= 0) {
+        playTone(
+          state.kilnTemp >= CRITICAL_TEMP || state.kilnZ2Temp >= CRITICAL_TEMP ? 880 : 620,
+          0.12,
+          "sawtooth",
+          0.045
+        );
+        state.warnBeepTimer =
+          state.kilnTemp >= CRITICAL_TEMP || state.kilnZ2Temp >= CRITICAL_TEMP ? 0.55 : 1.1;
+      }
+    } else {
+      state.warnBeepTimer = 0;
+    }
 
     // Update silos & kiln fragile core
     const waveMultiplier = 1 + (state.wave - 1) * 0.18;
@@ -1191,8 +1280,15 @@
   });
 
   // Button Bindings
-  if (btnDiverter) btnDiverter.addEventListener("click", cycleDiverter);
-  if (btnHopper) btnHopper.addEventListener("click", clearHopper);
+    if (btnDiverter) btnDiverter.addEventListener("click", () => {
+      cycleDiverter();
+      playTone(440, 0.06, "square", 0.04);
+    });
+    if (btnHopper) btnHopper.addEventListener("click", () => {
+      clearHopper();
+      playTone(580, 0.08, "triangle", 0.05);
+    });
+  if (btnSound) btnSound.addEventListener("click", toggleSound);
   if (btnLevel1) btnLevel1.addEventListener("click", () => startLevel(1));
   if (btnLevel2) btnLevel2.addEventListener("click", () => {
     if (state.level2Unlocked) startLevel(2);
