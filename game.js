@@ -5,6 +5,7 @@
     MENU: "MENU",
     PLAYING: "PLAYING",
     PAUSED: "PAUSED",
+    WIN: "WIN",
     GAME_OVER: "GAME_OVER",
   });
 
@@ -45,6 +46,10 @@
   const overlayPause = document.getElementById("overlay-pause");
   const overlayGameover = document.getElementById("overlay-gameover");
   const gameoverSummary = document.getElementById("gameover-summary");
+  const overlayWin = document.getElementById("overlay-win");
+  const winSummary = document.getElementById("win-summary");
+  const btnNextLevel = document.getElementById("btn-next-level");
+  const btnWinRestart = document.getElementById("btn-win-restart");
 
   // Game State
   const state = {
@@ -157,6 +162,7 @@
     state.mode = nextMode;
     overlayMenu.classList.toggle("active", nextMode === GAME_STATES.MENU);
     overlayPause.classList.toggle("active", nextMode === GAME_STATES.PAUSED);
+    overlayWin.classList.toggle("active", nextMode === GAME_STATES.WIN);
     overlayGameover.classList.toggle("active", nextMode === GAME_STATES.GAME_OVER);
 
     btnPause.disabled =
@@ -367,16 +373,13 @@
         state.trainingDeliveryDone = true;
       }
       if (state.trainingPatternDone && state.trainingTempDone && state.trainingDeliveryDone) {
-        state.wave = 2;
-        state.waveTimer = 0;
         state.score += 300;
-        state.feedbackTexts.push({
-          x: state.width / 2,
-          y: Math.max(70, state.height * 0.22),
-          text: "TRAINING COMPLETE! LEVEL 2",
-          color: "#22c55e",
-          life: 1.6,
-        });
+        if (winSummary) {
+          winSummary.textContent = `Level 1 Cleared! Score: ${Math.floor(state.score)}`;
+        }
+        setMode(GAME_STATES.WIN);
+        updateHUD();
+        return;
       }
     } else {
       state.waveTimer += dt;
@@ -942,6 +945,15 @@
   // Button Bindings
   if (btnDiverter) btnDiverter.addEventListener("click", cycleDiverter);
   if (btnHopper) btnHopper.addEventListener("click", clearHopper);
+  if (btnNextLevel) {
+    btnNextLevel.addEventListener("click", () => {
+      state.wave = 2;
+      state.waveTimer = 0;
+      setMode(GAME_STATES.PLAYING);
+      updateHUD();
+    });
+  }
+  if (btnWinRestart) btnWinRestart.addEventListener("click", startNewShift);
   if (btnKilnDown) btnKilnDown.addEventListener("click", () => adjustKilnTemp(-10));
   if (btnKilnUp) btnKilnUp.addEventListener("click", () => adjustKilnTemp(10));
   siloButtons.forEach((btn) => {
