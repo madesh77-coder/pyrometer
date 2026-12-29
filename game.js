@@ -65,6 +65,9 @@
     chuteACount: 0,
     chuteBCount: 0,
     chuteQuota: 15,
+    trainingPatternDone: false,
+    trainingTempDone: false,
+    trainingDeliveryDone: false,
     hopperClogged: false,
     hopperCooldown: 10,
     pointerX: -1,
@@ -172,6 +175,9 @@
     state.chuteBias = 0.5;
     state.chuteACount = 0;
     state.chuteBCount = 0;
+    state.trainingPatternDone = false;
+    state.trainingTempDone = false;
+    state.trainingDeliveryDone = false;
     state.hopperClogged = false;
     state.hopperCooldown = 10;
     state.particles = [];
@@ -216,6 +222,7 @@
     if (isPatternMatch) {
       state.score += 250;
       state.integrity = Math.min(100, state.integrity + 10);
+      state.trainingPatternDone = true;
       state.matchFlash = 0.65;
       state.feedbackTexts.push({
         x: state.width / 2,
@@ -351,12 +358,33 @@
     state.animTime += dt;
     if (state.mode !== GAME_STATES.PLAYING) return;
 
-    // Wave progression
-    state.waveTimer += dt;
-    if (state.waveTimer >= 20) {
-      state.waveTimer = 0;
-      state.wave += 1;
-      state.score += 100;
+    // Wave / Training Room progression
+    if (state.wave === 1) {
+      if (state.kilnTemp < WARNING_TEMP && state.silos.every((s) => s.temp < WARNING_TEMP)) {
+        state.trainingTempDone = true;
+      }
+      if (state.chuteACount + state.chuteBCount >= 10) {
+        state.trainingDeliveryDone = true;
+      }
+      if (state.trainingPatternDone && state.trainingTempDone && state.trainingDeliveryDone) {
+        state.wave = 2;
+        state.waveTimer = 0;
+        state.score += 300;
+        state.feedbackTexts.push({
+          x: state.width / 2,
+          y: Math.max(70, state.height * 0.22),
+          text: "TRAINING COMPLETE! LEVEL 2",
+          color: "#22c55e",
+          life: 1.6,
+        });
+      }
+    } else {
+      state.waveTimer += dt;
+      if (state.waveTimer >= 20) {
+        state.waveTimer = 0;
+        state.wave += 1;
+        state.score += 100;
+      }
     }
 
     // Coolant recharge
@@ -801,6 +829,34 @@
       ctx.fillText(ft.text, ft.x, ft.y);
     }
     ctx.globalAlpha = 1;
+
+    // Beginner-Friendly Training Room Checklist (Level 1)
+    if (state.wave === 1 && state.mode === GAME_STATES.PLAYING) {
+      const boxW = Math.min(270, state.width - 24);
+      const boxX = 12;
+      const boxY = 12;
+      ctx.fillStyle = "rgba(16, 20, 24, 0.86)";
+      ctx.fillRect(boxX, boxY, boxW, 74);
+      ctx.strokeStyle = "#eab308";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(boxX, boxY, boxW, 74);
+
+      ctx.textAlign = "left";
+      ctx.font = "bold 11px Consolas, monospace";
+      ctx.fillStyle = "#eab308";
+      ctx.fillText("TRAINING ROOM — OBJECTIVES", boxX + 8, boxY + 15);
+
+      const objs = [
+        { done: state.trainingPatternDone, label: "1. Match Target Color Pattern" },
+        { done: state.trainingTempDone, label: "2. Keep Kiln & Silos Safe (<65°C)" },
+        { done: state.trainingDeliveryDone, label: "3. Deliver 10 Grains to Chutes" },
+      ];
+      ctx.font = "11px Consolas, monospace";
+      objs.forEach((o, i) => {
+        ctx.fillStyle = o.done ? "#22c55e" : "#e6edf3";
+        ctx.fillText(`${o.done ? "[✓]" : "[ ]"} ${o.label}`, boxX + 8, boxY + 33 + i * 16);
+      });
+    }
   }
 
   function gameLoop(timestamp) {
