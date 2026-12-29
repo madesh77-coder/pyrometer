@@ -54,6 +54,7 @@
     integrity: 100,
     coolant: 100,
     kilnTemp: 50,
+    coreHealth: 100,
     pointerX: -1,
     pointerY: -1,
     hoveredSilo: -1,
@@ -154,6 +155,7 @@
     state.integrity = 100;
     state.coolant = 100;
     state.kilnTemp = 50;
+    state.coreHealth = 100;
     state.particles = [];
     state.feedbackTexts = [];
     state.matchFlash = 0;
@@ -296,11 +298,16 @@
     // Coolant recharge
     state.coolant = Math.min(100, state.coolant + 11 * dt);
 
-    // Update silos
+    // Update silos & kiln fragile core
     const waveMultiplier = 1 + (state.wave - 1) * 0.18;
     const kilnFactor = 0.75 + (state.kilnTemp / 100) * 0.6;
     if (state.kilnTemp >= CRITICAL_TEMP) {
       state.integrity -= 4.5 * dt;
+      state.coreHealth = Math.max(0, state.coreHealth - 18 * dt);
+    } else if (state.kilnTemp >= WARNING_TEMP) {
+      state.coreHealth = Math.max(0, state.coreHealth - 7 * dt);
+    } else {
+      state.coreHealth = Math.min(100, state.coreHealth + 4 * dt);
     }
     for (const silo of state.silos) {
       silo.temp = Math.min(
@@ -352,8 +359,12 @@
       }
     }
 
-    // Check game over
-    if (state.integrity <= 0) {
+    // Check game over (facility integrity or fragile kiln core overheat)
+    if (state.coreHealth <= 0) {
+      state.coreHealth = 0;
+      gameoverSummary.textContent = `KILN CORE OVERHEATED • Shift ${state.wave} • Final Score: ${Math.floor(state.score)}`;
+      setMode(GAME_STATES.GAME_OVER);
+    } else if (state.integrity <= 0) {
       state.integrity = 0;
       gameoverSummary.textContent = `Shift ${state.wave} • Final Score: ${Math.floor(state.score)}`;
       setMode(GAME_STATES.GAME_OVER);
@@ -444,6 +455,38 @@
     const flicker = Math.sin(animTime * 14) > 0 ? "#fbbf24" : "#f97316";
     drawPxRect(kilnX + 10, floorY - 30, kilnW - 20, 22, "#1c1917");
     drawPxRect(kilnX + 14, floorY - 24, kilnW - 28, 16, flicker);
+
+    // Fragile Core inside the Kiln
+    const coreX = kilnX + Math.round(kilnW * 0.25);
+    const coreY = kilnY + 14;
+    const coreW = Math.round(kilnW * 0.5);
+    const coreH = 26;
+    const isCoreUnsafe = state.kilnTemp >= WARNING_TEMP;
+    const coreColor =
+      state.kilnTemp >= CRITICAL_TEMP
+        ? "#ef4444"
+        : isCoreUnsafe
+        ? "#f97316"
+        : "#38bdf8";
+    drawPxRect(coreX - 2, coreY - 2, coreW + 4, coreH + 4, "#111827");
+    drawPxRect(coreX, coreY, coreW, coreH, coreColor);
+    // Core health bar
+    drawPxRect(coreX, coreY + coreH + 4, coreW, 4, "#1f2937");
+    drawPxRect(
+      coreX,
+      coreY + coreH + 4,
+      Math.round(coreW * (state.coreHealth / 100)),
+      4,
+      coreColor
+    );
+
+    // Unsafe Warning Indicator above Kiln
+    if (isCoreUnsafe && Math.sin(animTime * 10) > -0.2) {
+      ctx.fillStyle = state.kilnTemp >= CRITICAL_TEMP ? "#ef4444" : "#f97316";
+      ctx.font = "bold 10px Consolas, monospace";
+      ctx.textAlign = "center";
+      ctx.fillText("! CORE UNSAFE !", kilnX + kilnW / 2, kilnY - 46);
+    }
 
     // Pixel-art Output Chute (right side)
     const chuteX = Math.min(w - 64, Math.round(w * 0.92));
