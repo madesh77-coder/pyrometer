@@ -161,6 +161,73 @@ body {
   padding: 0.2rem;
 }
 
+.kiln-panel {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  background: #101418;
+  border: 1px solid var(--panel-border);
+  border-radius: 4px;
+  padding: 0.2rem 0.35rem;
+}
+
+.btn-kiln {
+  padding: 0.3rem 0.5rem;
+  font-size: 0.7rem;
+}
+
+.kiln-gauge-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 74px;
+  gap: 0.15rem;
+}
+
+.kiln-readout {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--safe-green);
+}
+
+.kiln-gauge-track {
+  position: relative;
+  display: flex;
+  width: 100%;
+  height: 7px;
+  border-radius: 2px;
+  overflow: hidden;
+  border: 1px solid #36404a;
+}
+
+.kiln-zone.safe {
+  width: 50%;
+  background: var(--safe-green);
+}
+
+.kiln-zone.warning {
+  width: 28%;
+  background: var(--hazard-orange);
+}
+
+.kiln-zone.critical {
+  width: 22%;
+  background: var(--danger-red);
+}
+
+.kiln-needle {
+  position: absolute;
+  top: -1px;
+  bottom: -1px;
+  width: 3px;
+  background: #fff;
+  box-shadow: 0 0 4px #000;
+  left: 35%;
+  transform: translateX(-50%);
+  transition: left 0.12s ease;
+}
+
 .btn-silo {
   background: #232a32;
   color: var(--text-primary);

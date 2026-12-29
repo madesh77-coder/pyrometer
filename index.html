@@ -41,6 +41,19 @@
       </div>
 
       <div class="header-actions">
+        <div class="kiln-panel" role="group" aria-label="Kiln Temperature Regulation">
+          <button id="btn-kiln-down" class="btn btn-secondary btn-kiln" type="button" title="Decrease Kiln Heat (-)">KILN -</button>
+          <div class="kiln-gauge-wrap">
+            <span id="kiln-temp-readout" class="kiln-readout">50°C</span>
+            <div class="kiln-gauge-track" aria-hidden="true">
+              <div class="kiln-zone safe"></div>
+              <div class="kiln-zone warning"></div>
+              <div class="kiln-zone critical"></div>
+              <div id="kiln-needle" class="kiln-needle"></div>
+            </div>
+          </div>
+          <button id="btn-kiln-up" class="btn btn-secondary btn-kiln" type="button" title="Increase Kiln Heat (+)">KILN +</button>
+        </div>
         <div class="silo-panel" role="group" aria-label="Silo Vent Controls">
           <button class="btn btn-silo" data-silo="0" type="button">S1</button>
           <button class="btn btn-silo" data-silo="1" type="button">S2</button>

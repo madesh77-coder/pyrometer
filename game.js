@@ -30,6 +30,10 @@
   const btnResume = document.getElementById("btn-resume");
   const btnRestart = document.getElementById("btn-restart");
   const btnRetry = document.getElementById("btn-retry");
+  const btnKilnDown = document.getElementById("btn-kiln-down");
+  const btnKilnUp = document.getElementById("btn-kiln-up");
+  const kilnTempReadout = document.getElementById("kiln-temp-readout");
+  const kilnNeedle = document.getElementById("kiln-needle");
   const siloButtons = Array.from(document.querySelectorAll(".btn-silo"));
   const overlayMenu = document.getElementById("overlay-menu");
   const overlayPause = document.getElementById("overlay-pause");
@@ -49,6 +53,7 @@
     waveTimer: 0,
     integrity: 100,
     coolant: 100,
+    kilnTemp: 50,
     pointerX: -1,
     pointerY: -1,
     hoveredSilo: -1,
@@ -148,6 +153,7 @@
     state.waveTimer = 0;
     state.integrity = 100;
     state.coolant = 100;
+    state.kilnTemp = 50;
     state.particles = [];
     state.feedbackTexts = [];
     state.matchFlash = 0;
@@ -237,6 +243,12 @@
     }
   }
 
+  function adjustKilnTemp(delta) {
+    if (state.mode !== GAME_STATES.PLAYING) return;
+    state.kilnTemp = Math.max(20, Math.min(120, state.kilnTemp + delta));
+    updateHUD();
+  }
+
   function updateHUD() {
     hudScore.textContent = String(Math.floor(state.score)).padStart(4, "0");
     hudWave.textContent = String(state.wave).padStart(2, "0");
@@ -246,6 +258,18 @@
     hudIntegrity.style.color =
       state.integrity > 50 ? "#22c55e" : state.integrity > 25 ? "#eab308" : "#ef4444";
     hudCoolant.style.color = state.coolant > 20 ? "#38bdf8" : "#ef4444";
+
+    if (kilnTempReadout && kilnNeedle) {
+      kilnTempReadout.textContent = `${Math.round(state.kilnTemp)}°C`;
+      kilnTempReadout.style.color = getTempColor(state.kilnTemp);
+      const pct = Math.max(0, Math.min(100, ((state.kilnTemp - 20) / 100) * 100));
+      kilnNeedle.style.left = `${pct}%`;
+    }
+    if (btnKilnDown && btnKilnUp) {
+      const disabled = state.mode !== GAME_STATES.PLAYING;
+      btnKilnDown.disabled = disabled;
+      btnKilnUp.disabled = disabled;
+    }
 
     siloButtons.forEach((btn, i) => {
       const silo = state.silos[i];
@@ -274,8 +298,15 @@
 
     // Update silos
     const waveMultiplier = 1 + (state.wave - 1) * 0.18;
+    const kilnFactor = 0.75 + (state.kilnTemp / 100) * 0.6;
+    if (state.kilnTemp >= CRITICAL_TEMP) {
+      state.integrity -= 4.5 * dt;
+    }
     for (const silo of state.silos) {
-      silo.temp = Math.min(MAX_TEMP, silo.temp + silo.heatRate * waveMultiplier * dt);
+      silo.temp = Math.min(
+        MAX_TEMP,
+        silo.temp + silo.heatRate * waveMultiplier * kilnFactor * dt
+      );
 
       if (silo.ventTimer > 0) {
         silo.ventTimer = Math.max(0, silo.ventTimer - dt);
@@ -640,10 +671,16 @@
       togglePause();
     } else if (key === "r") {
       startNewShift();
+    } else if (e.key === "-" || e.key === "_") {
+      adjustKilnTemp(-10);
+    } else if (e.key === "=" || e.key === "+") {
+      adjustKilnTemp(10);
     }
   });
 
   // Button Bindings
+  if (btnKilnDown) btnKilnDown.addEventListener("click", () => adjustKilnTemp(-10));
+  if (btnKilnUp) btnKilnUp.addEventListener("click", () => adjustKilnTemp(10));
   siloButtons.forEach((btn) => {
     btn.addEventListener("click", () => {
       const idx = Number(btn.dataset.silo);
