@@ -40,6 +40,7 @@
     height: 500,
     dpr: 1,
     lastTime: 0,
+    animTime: 0,
     score: 0,
     wave: 1,
     waveTimer: 0,
@@ -169,6 +170,7 @@
   }
 
   function update(dt) {
+    state.animTime += dt;
     if (state.mode !== GAME_STATES.PLAYING) return;
 
     // Wave progression
@@ -234,45 +236,106 @@
     return "#22c55e";
   }
 
+  function drawPxRect(x, y, w, h, color) {
+    ctx.fillStyle = color;
+    ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+  }
+
   function drawBackground() {
-    const { width: w, height: h } = state;
+    const { width: w, height: h, animTime } = state;
+    ctx.imageSmoothingEnabled = false;
 
-    // Industrial steel backdrop
-    const grad = ctx.createLinearGradient(0, 0, 0, h);
-    grad.addColorStop(0, "#12161b");
-    grad.addColorStop(1, "#1b2128");
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, w, h);
+    // Pixel-art dusk industrial sky bands
+    const skyBands = ["#0f131a", "#141a24", "#1b2330", "#242c3b", "#2f3342"];
+    const bandH = Math.ceil(h / skyBands.length);
+    skyBands.forEach((col, i) => {
+      drawPxRect(0, i * bandH, w, bandH + 1, col);
+    });
 
-    // Subtle structural grid
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.03)";
-    ctx.lineWidth = 1;
-    for (let x = 0; x < w; x += 40) {
-      ctx.beginPath();
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x, h);
-      ctx.stroke();
-    }
-    for (let y = 0; y < h; y += 40) {
-      ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.lineTo(w, y);
-      ctx.stroke();
+    // Distant pixel-art factory skyline silhouette
+    const floorY = Math.round(h - Math.max(44, h * 0.11));
+    ctx.fillStyle = "#161b22";
+    for (let sx = 0; sx < w; sx += 48) {
+      const bh = 40 + ((sx * 17) % 55);
+      drawPxRect(sx, floorY - bh, 42, bh, "#161b22");
+      // Tiny lit factory windows
+      if ((sx / 48) % 2 === 0) {
+        drawPxRect(sx + 8, floorY - bh + 10, 6, 6, "#eab30833");
+        drawPxRect(sx + 22, floorY - bh + 10, 6, 6, "#eab30833");
+      }
     }
 
-    // Overhead grain elevator catwalk / conveyor beam
-    const beamY = Math.max(24, h * 0.12);
-    ctx.fillStyle = "#262d35";
-    ctx.fillRect(0, beamY, w, 16);
-    ctx.strokeStyle = "#3b4552";
-    ctx.strokeRect(0, beamY, w, 16);
+    // Overhead industrial pipes & flanged joints
+    const pipeY = Math.max(24, Math.round(h * 0.1));
+    drawPxRect(0, pipeY, w, 12, "#334155");
+    drawPxRect(0, pipeY + 2, w, 3, "#475569");
+    drawPxRect(0, pipeY + 9, w, 3, "#1e293b");
+    for (let px = 28; px < w; px += 72) {
+      drawPxRect(px, pipeY - 3, 8, 18, "#64748b");
+      drawPxRect(px + 2, pipeY - 1, 4, 14, "#94a3b8");
+    }
 
-    // Concrete foundation floor
-    const floorY = h - Math.max(28, h * 0.08);
-    ctx.fillStyle = "#222830";
-    ctx.fillRect(0, floorY, w, h - floorY);
-    ctx.fillStyle = "#eab308";
-    ctx.fillRect(0, floorY, w, 3);
+    // Animated Conveyor Belt feeding the silos
+    const beltY = pipeY + 24;
+    const beltStartX = Math.max(24, Math.round(w * 0.08));
+    const beltEndX = Math.min(w - 24, Math.round(w * 0.9));
+    drawPxRect(beltStartX, beltY, beltEndX - beltStartX, 10, "#1f2937");
+    drawPxRect(beltStartX, beltY + 2, beltEndX - beltStartX, 6, "#374151");
+    const beltOffset = Math.floor(animTime * 32) % 16;
+    for (let bx = beltStartX + beltOffset; bx < beltEndX - 6; bx += 16) {
+      drawPxRect(bx, beltY - 2, 6, 4, "#eab308"); // Grain kernels on belt
+      drawPxRect(bx + 2, beltY + 3, 4, 4, "#6b7280"); // Belt cleat
+    }
+    // Conveyor rollers
+    for (let rx = beltStartX; rx <= beltEndX; rx += 32) {
+      drawPxRect(rx - 3, beltY + 8, 6, 6, "#94a3b8");
+    }
+
+    // Pixel-art Kiln (left side)
+    const kilnW = Math.min(72, Math.max(46, Math.round(w * 0.08)));
+    const kilnH = Math.min(110, Math.round(h * 0.24));
+    const kilnX = Math.max(10, Math.round(w * 0.015));
+    const kilnY = floorY - kilnH;
+    // Smokestack
+    drawPxRect(kilnX + 10, kilnY - 36, 14, 36, "#475569");
+    drawPxRect(kilnX + 8, kilnY - 40, 18, 6, "#64748b");
+    // Kiln smoke puffs
+    for (let s = 0; s < 3; s++) {
+      const sy = kilnY - 48 - ((Math.floor(animTime * 18) + s * 16) % 38);
+      const sx = kilnX + 12 + Math.sin(animTime * 2 + s) * 4;
+      drawPxRect(sx, sy, 10, 8, "rgba(148, 163, 184, 0.35)");
+    }
+    // Kiln brick body
+    drawPxRect(kilnX, kilnY, kilnW, kilnH, "#7c2d12");
+    drawPxRect(kilnX + 4, kilnY + 4, kilnW - 8, kilnH - 8, "#9a3412");
+    // Firebox glow
+    const flicker = Math.sin(animTime * 14) > 0 ? "#fbbf24" : "#f97316";
+    drawPxRect(kilnX + 10, floorY - 30, kilnW - 20, 22, "#1c1917");
+    drawPxRect(kilnX + 14, floorY - 24, kilnW - 28, 16, flicker);
+
+    // Pixel-art Output Chute (right side)
+    const chuteX = Math.min(w - 64, Math.round(w * 0.92));
+    const chuteY = floorY - 88;
+    drawPxRect(chuteX, chuteY, 44, 24, "#475569");
+    drawPxRect(chuteX + 8, chuteY + 24, 28, 30, "#334155");
+    // Angled discharge spout
+    drawPxRect(chuteX + 14, chuteY + 54, 16, 18, "#64748b");
+    // Falling grain stream
+    const grainDrop = Math.floor(animTime * 24) % 12;
+    for (let gy = chuteY + 72 + (grainDrop % 6); gy < floorY - 4; gy += 8) {
+      drawPxRect(chuteX + 19, gy, 5, 5, "#eab308");
+    }
+
+    // Soil & Concrete Foundation
+    drawPxRect(0, floorY, w, 6, "#475569"); // Concrete slab
+    drawPxRect(0, floorY + 6, w, 4, "#eab308"); // Hazard trim
+    drawPxRect(0, floorY + 10, w, 10, "#5c4033"); // Topsoil
+    drawPxRect(0, floorY + 20, w, h - (floorY + 20), "#3e2723"); // Deep soil
+    // Pixel-art soil pebbles
+    for (let px = 12; px < w; px += 36) {
+      drawPxRect(px, floorY + 16 + (px % 10), 6, 4, "#6d4c41");
+      drawPxRect(px + 18, floorY + 26 + (px % 8), 4, 4, "#2d1b18");
+    }
   }
 
   function drawSilo(silo, index) {
